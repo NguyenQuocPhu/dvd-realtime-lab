@@ -1,0 +1,14 @@
+# Realtime web demo
+fastapi>=0.110
+uvicorn[standard]>=0.29
+requests>=2.31
+numpy<2
+opencv-python-headless
+nano-vectordb
+yt-dlp
+scikit-learn
+
+# Original Deep Video Discovery scripts (CLI / evaluation)
+tqdm
+openai
+azure-identity

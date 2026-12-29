@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DVD Realtime Lab · Deep Video Discovery</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23fafafa'/%3E%3Cpolygon points='9,7 18,12 9,17' fill='%2309090b'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="bg-decor" aria-hidden="true">
+    <div class="bg-grid"></div>
+  </div>
+
+  <!-- ============================== ICON RAIL ============================== -->
+  <aside class="rail" aria-label="Điều hướng">
+    <div class="rail-brand" title="DVD Realtime Lab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="3" />
+        <path d="M3 9h18M8 4v5M16 4v5" />
+        <polygon points="10.5 12 15.5 14.8 10.5 17.6" fill="currentColor" stroke="none" />
+      </svg>
+    </div>
+    <nav class="rail-nav">
+      <button class="rail-btn active" id="rail-library" type="button" title="Thư viện video">
+        <span class="rail-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M8 5v5M16 5v5"/><polygon points="10.5 12.5 15 15 10.5 17.5" fill="currentColor" stroke="none"/></svg>
+        </span>
+        <span>Video</span>
+      </button>
+      <button class="rail-btn" id="rail-presets" type="button" title="Câu hỏi mẫu">
+        <span class="rail-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z"/><path d="M19 15l.7 1.9 1.9.7-1.9.7L19 20.2l-.7-1.9-1.9-.7 1.9-.7L19 15z"/></svg>
+        </span>
+        <span>Mẫu</span>
+      </button>
+      <button class="rail-btn" id="rail-help" type="button" title="Cách đọc demo">
+        <span class="rail-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 3.7 2.3c-.8.4-1.2 1-1.2 1.7"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/></svg>
+        </span>
+        <span>Help</span>
+      </button>
+    </nav>
+    <div class="rail-foot mono">LAB</div>
+  </aside>
+
+  <!-- ============================== LIBRARY DRAWER ============================== -->
+  <div class="drawer-backdrop hidden" id="drawer-backdrop"></div>
+  <aside class="library-drawer" id="library-drawer" aria-label="Thư viện video">
+    <div class="drawer-head">
+      <div>
+        <div class="kicker mono">VIDEO LIBRARY</div>
+        <h2 class="display">Thư viện video</h2>
+      </div>
+      <button class="icon-btn" id="btn-close-drawer" type="button" aria-label="Đóng">✕</button>
+    </div>
+    <form class="yt-form" id="yt-form" autocomplete="off">
+      <div class="yt-form-head">
+        <span class="yt-badge">▶ YouTube</span>
+        <span class="muted small">Tải video &amp; tự tạo CSDL mới</span>
+      </div>
+      <div class="yt-input-row">
+        <input id="yt-url" type="text" inputmode="url" placeholder="Dán link YouTube: https://www.youtube.com/watch?v=…" spellcheck="false" />
+        <button type="submit" class="btn primary small" id="btn-yt-import">Tải &amp; xây CSDL</button>
+      </div>
+      <div class="yt-hint">Video tải về ở 360p. VLM mô tả <b>toàn bộ clip</b>, sau đó nhúng vector và tạo CSDL riêng cho video mới — không đụng tới CSDL LVBench. Video dài sẽ tự chia clip thưa hơn để chạy vừa thời gian demo.</div>
+    </form>
+    <div class="drawer-sep"><span class="kicker mono">HOẶC CHỌN VIDEO CÓ SẴN</span></div>
+    <p class="drawer-sub">Chọn video để xem quy trình tạo CSDL và hỏi Agent. Có <span class="mono" id="video-count">–</span> video LVBench 4.1 kèm caption sẵn.</p>
+    <div id="video-list" class="video-list"></div>
+    <div class="drawer-note mono">LVBench 4.1 · 360p local · nomic-embed 768d<br/>Video YouTube mới lưu tại web_videos/yt_*</div>
+  </aside>
+
+  <!-- ============================== WORKSPACE ============================== -->
+  <div class="workspace">
+    <header class="workspace-top">
+      <button class="current-video-btn" id="btn-current-video" type="button" title="Mở thư viện video">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><polygon points="10.5 9.5 15 12 10.5 14.5" fill="currentColor" stroke="none"/></svg>
+        <span class="mono" id="top-video-title">…</span>
+        <span class="cv-label">Đổi video</span>
+        <svg class="cv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="workspace-top-right">
+        <div class="model-chip" id="model-chip" title="Model đang phục vụ demo">
+          <span class="pulse-dot"></span>
+          <span class="mono" id="model-name">đang kết nối…</span>
+        </div>
+        <button class="btn ghost small" id="btn-help">? Cách đọc demo</button>
+      </div>
+    </header>
+
+    <div class="content-grid">
+      <!-- ============================== MAIN COLUMN ============================== -->
+      <main class="main-col">
+        <div class="video-head">
+          <div class="kicker mono" id="video-kicker">VIDEO · …</div>
+          <div class="video-title-row">
+            <h1 id="video-title" class="display">…</h1>
+            <span class="badge type" id="video-type">…</span>
+            <span class="badge soft" id="video-duration">…</span>
+            <span class="badge soft" id="video-clips">…</span>
+            <span class="badge soft" id="video-res">…</span>
+          </div>
+          <p class="video-desc" id="video-desc">
+            Video dài được chuyển thành CSDL clip (caption + vector). Agent dùng 3 tool để tìm bằng chứng, xem trực tiếp khung hình và trả lời có căn cứ.
+          </p>
+        </div>
+
+        <nav class="phase-tabs" id="phase-tabs">
+          <button class="phase-tab active" data-tab="build">
+            <span class="tab-num">1</span>
+            <span class="tab-text"><b>Xây dựng CSDL</b><small>Video → frames → captions → vectors</small></span>
+            <span class="tab-state" id="tab-build-state"></span>
+          </button>
+          <button class="phase-tab" data-tab="agent">
+            <span class="tab-num">2</span>
+            <span class="tab-text"><b>Agent Realtime</b><small>THINK → ACT → OBSERVE</small></span>
+            <span class="tab-state" id="tab-agent-state"></span>
+          </button>
+        </nav>
+
+        <!-- ------------------------------ BUILD VIEW ------------------------------ -->
+        <section id="view-build" class="view">
+          <div class="import-notice hidden" id="import-notice">
+            <span class="import-spinner spinner-mini"></span>
+            <div class="in-body">
+              <div class="kicker mono" id="import-notice-kicker">YOUTUBE IMPORT</div>
+              <div class="in-title" id="import-notice-title">Đang thêm video từ YouTube…</div>
+              <div class="in-sub mono" id="import-notice-sub"></div>
+            </div>
+          </div>
+          <div class="build-head">
+            <div class="build-head-text">
+              <div class="kicker mono">DATABASE CONSTRUCTION · NANOVECTORDB</div>
+              <h2 class="display">Xây dựng Cơ sở dữ liệu</h2>
+              <p>Video được chia thành các clip ngắn, VLM viết mô tả cho từng clip, rồi mỗi mô tả được chuyển thành vector để Agent tìm kiếm.</p>
+              <div class="flow-row" aria-label="Luồng xử lý">
+                <span class="flow-chip">🎞 Video</span>
+                <span class="flow-arrow">→</span>
+                <span class="flow-chip">✂️ Clip ngắn</span>
+                <span class="flow-arrow">→</span>
+                <span class="flow-chip">📝 Mô tả (VLM)</span>
+                <span class="flow-arrow">→</span>
+                <span class="flow-chip">🔢 Vector + CSDL</span>
+              </div>
+            </div>
+            <div class="build-head-side">
+              <div class="build-counter"><span id="build-count">0</span><small>/ 6 bước</small></div>
+              <div class="build-bar"><i id="build-bar-fill"></i></div>
+              <button id="btn-build" class="btn primary big">⚡ Xây dựng CSDL</button>
+            </div>
+          </div>
+          <div class="stages-hint">Bước đang chạy tự mở rộng · bấm vào bước đã xong để xem lại chi tiết</div>
+          <div id="stages" class="stages"></div>
+
+          <div id="build-cta" class="cta-card hidden">
+            <div class="cta-icon">✓</div>
+            <div class="cta-text">
+              <div class="kicker mono">READY</div>
+              <h3 class="display">CSDL đã sẵn sàng!</h3>
+              <p id="cta-summary">…</p>
+            </div>
+            <div class="cta-actions">
+              <button class="btn ghost big" id="btn-open-clipdb" type="button">🗂 Xem CSDL theo clip</button>
+              <button class="btn primary big" id="btn-go-agent">🤖 Hỏi Agent →</button>
+            </div>
+          </div>
+
+          <!-- ------------------------------ DATABASE CLIP BAR ------------------------------ -->
+          <section class="clipdb-section" id="clipdb-section" aria-label="CSDL theo từng clip">
+            <div class="section-heading">
+              <span class="sh-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+              </span>
+              <h3 class="display">CSDL theo từng clip <span class="sh-sub">Database Clip Inspector</span></h3>
+              <span class="sh-meta mono" id="clipdb-meta">…</span>
+            </div>
+            <p class="clipdb-lede">Mỗi số trên thanh là một clip trong CSDL. Bấm vào một số clip để xem mô tả, subject và thông tin của clip đó.</p>
+            <div class="clipdb-card glass-card">
+              <div class="clipdb-bar-head">
+                <span class="kicker mono">CLIP BAR</span>
+                <div class="clipdb-search-wrap">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  <input id="clipdb-search" type="search" placeholder="Tìm số clip hoặc từ khoá trong caption…" autocomplete="off" />
+                  <span class="mono" id="clipdb-search-count"></span>
+                </div>
+              </div>
+              <div class="clipdb-bar" id="clipdb-bar" role="tablist" aria-label="Danh sách clip"></div>
+              <div class="clipdb-detail" id="clipdb-detail">
+                <div class="clipdb-empty">Đang tải danh sách clip…</div>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <!-- ------------------------------ AGENT VIEW ------------------------------ -->
+        <section id="view-agent" class="view hidden">
+          <div class="agent-hero" id="agent-hero">
+            <div class="kicker mono">AGENT REALTIME · THINK → ACT → OBSERVE</div>
+            <h2 class="display">Hỏi Agent về video này</h2>
+            <p>Agent tự lập kế hoạch, gọi tool (Clip Search, Global Browse, Frame Inspect) và quan sát kết quả theo vòng lặp ReAct. Bạn nhìn thấy rõ từng bước suy luận, nguồn bằng chứng và video được tua đúng chỗ.</p>
+          </div>
+
+          <div class="composer" id="composer">
+            <div class="composer-head">
+              <label for="question-input" class="mono">CÂU HỎI</label>
+              <div class="composer-head-right">
+                <span class="muted small">tối đa <b id="iter-limit-label">6</b> vòng ReAct</span>
+                <button class="chip-btn" id="btn-toggle-presets" type="button">✦ Câu hỏi mẫu</button>
+              </div>
+            </div>
+            <textarea id="question-input" rows="2" placeholder="Nhập câu hỏi… hoặc chọn câu hỏi mẫu bên dưới"></textarea>
+            <div id="selected-q-info" class="selected-q-info hidden"></div>
+            <div class="composer-foot">
+              <div class="composer-hint">Ctrl + Enter để chạy · stream trực tiếp từng token suy luận &amp; tool call</div>
+              <div class="composer-actions">
+                <button id="btn-new-question" class="btn ghost compact-only" type="button" title="Xoá kết quả hiện tại và bắt đầu câu hỏi mới">＋ Câu hỏi mới</button>
+                <button id="btn-stop" class="btn danger hidden">■ Dừng</button>
+                <button id="btn-ask" class="btn primary big" disabled>▶ Chạy Agent Realtime</button>
+              </div>
+            </div>
+          </div>
+
+          <section class="presets-section" id="presets-section">
+            <div class="section-heading">
+              <span class="sh-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z"/></svg>
+              </span>
+              <h3 class="display">Câu hỏi mẫu <span class="sh-sub">LVBench 4.1</span></h3>
+              <span class="sh-meta mono">CHỌN ĐỂ ĐIỀN NHANH</span>
+            </div>
+            <div id="preset-list" class="preset-list"></div>
+          </section>
+
+          <div class="report-head hidden" id="report-head">
+            <div class="kicker mono" id="report-kicker">CÂU HỎI NGHIÊN CỨU</div>
+            <h2 class="report-question display" id="report-question"></h2>
+            <div class="report-options" id="report-options"></div>
+          </div>
+
+          <section class="sources-section hidden" id="sources-section">
+            <div class="section-heading">
+              <span class="sh-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </span>
+              <h3 class="display">Nguồn &amp; bằng chứng</h3>
+              <span class="sh-meta mono">SOURCES</span>
+            </div>
+            <div id="sources-grid" class="sources-grid"></div>
+          </section>
+
+          <section class="progress-panel hidden" id="progress-panel">
+            <div class="progress-bar" id="pb-bar" role="button" tabindex="0" aria-label="Đóng hoặc mở tiến trình nghiên cứu">
+              <span class="pb-icon" id="pb-icon">
+                <span class="pb-spinner spinner-mini"></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="19" r="2.2"/><path d="M10.4 6.4 6.4 17M13.6 6.4l4 10.6M7.2 19h9.6"/></svg>
+              </span>
+              <span class="pb-title">Tiến trình nghiên cứu <span class="pb-count mono" id="pb-count">(0 bước)</span></span>
+              <div class="pb-right">
+                <div id="run-status" class="run-status hidden">
+                  <div class="status-left">
+                    <span class="status-spinner"></span>
+                    <span id="run-status-text">Đang khởi động…</span>
+                  </div>
+                  <div class="status-right"><span id="run-timer" class="mono">0.0s</span></div>
+                </div>
+                <span class="pb-chev" id="pb-chev">▾</span>
+              </div>
+            </div>
+            <div class="progress-body" id="progress-body">
+              <div id="trace" class="trace"></div>
+            </div>
+          </section>
+        </section>
+      </main>
+
+      <!-- ============================== RIGHT: EVIDENCE DOCK ============================== -->
+      <aside class="right-col">
+        <section class="media-dock glass-card" id="media-dock">
+          <div class="dock-head">
+            <div>
+              <div class="kicker mono">EVIDENCE VIEWER</div>
+              <h3 class="display">Video &amp; bằng chứng</h3>
+            </div>
+            <span class="dock-live mono"><span class="live-dot"></span> LIVE</span>
+          </div>
+
+          <div class="video-frame">
+            <video id="video" controls playsinline preload="metadata"></video>
+            <div class="video-overlay-top">
+              <span class="badge mono" id="player-vid">…</span>
+              <span class="badge type" id="player-type">…</span>
+            </div>
+          </div>
+
+          <div class="video-meta-strip">
+            <div class="vm-item"><small>Clip</small><b id="stat-clips">–</b></div>
+            <div class="vm-item"><small>Đối tượng</small><b id="stat-subjects">–</b></div>
+            <div class="vm-item"><small>Vector</small><b id="stat-dim">–</b></div>
+            <div class="vm-item"><small>CSDL</small><b id="stat-db">–</b></div>
+          </div>
+
+          <div class="timeline-card">
+            <div class="card-title-row">
+              <div class="card-title">⏱ Timeline video</div>
+              <div class="time-readout mono"><span id="time-current">00:00:00</span> / <span id="time-total">00:00:00</span></div>
+            </div>
+            <div class="timeline-wrap" id="timeline-wrap">
+              <canvas id="timeline"></canvas>
+              <div id="timeline-tip" class="timeline-tip hidden"></div>
+            </div>
+            <div class="legend" id="legend">
+              <div class="legend-item" data-kind="clip_search"><span class="dot dot-cyan"></span>Clip Search <b id="legend-clip_search"></b></div>
+              <div class="legend-item" data-kind="global_browse"><span class="dot dot-violet"></span>Global Browse <b id="legend-global_browse"></b></div>
+              <div class="legend-item" data-kind="frame_inspect"><span class="dot dot-amber"></span>Frame Inspect <b id="legend-frame_inspect"></b></div>
+              <div class="legend-item"><span class="dot dot-white"></span>Playhead</div>
+            </div>
+            <div class="now-clip">
+              <div class="now-clip-head">
+                <span class="mono" id="now-clip-time">00:00:00 → 00:00:05</span>
+                <span class="mini-label">Caption tại thời điểm phát</span>
+              </div>
+              <div class="now-clip-text" id="now-clip-text" title="Bấm để mở rộng / thu gọn">Chọn video để xem caption…</div>
+            </div>
+          </div>
+
+          <div class="dock-divider"></div>
+
+          <div class="stats-card">
+            <div class="stat-tile"><small>Vòng ReAct</small><b id="run-stat-iter">0 / 6</b></div>
+            <div class="stat-tile"><small>Tool calls</small><b id="run-stat-tools">0</b></div>
+            <div class="stat-tile"><small>Token (≈)</small><b id="run-stat-tokens">0</b></div>
+            <div class="stat-tile"><small>Thời gian</small><b id="run-stat-time">0.0s</b></div>
+          </div>
+
+          <div class="dock-divider"></div>
+
+          <div class="log-card">
+            <div class="card-title-row">
+              <div class="card-title"><span class="live-dot"></span> Nhật ký realtime</div>
+              <button id="btn-clear-log" class="link-btn">xoá</button>
+            </div>
+            <div id="log" class="log"></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <!-- ============================== HELP MODAL ============================== -->
+  <dialog id="help-modal" class="help-modal">
+    <div class="modal-inner">
+      <div class="modal-head">
+        <div>
+          <div class="kicker mono">FIELD GUIDE</div>
+          <h2 class="display">🧭 Cách đọc demo này</h2>
+          <p>Demo cho thấy <b>bên trong</b> Deep Video Discovery: từ lúc tạo CSDL đến lúc Agent suy luận và dùng tool.</p>
+        </div>
+        <button class="icon-btn" id="btn-help-close" aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="help-block">
+        <h3><span class="step-pill">1</span> Xây dựng CSDL</h3>
+        <p>Video dài (~1 giờ) đi qua 6 bước: <b>đọc metadata → trích khung hình → chia clip 5 giây → VLM viết caption → nhúng vector → ghi NanoVectorDB</b>. Clip mẫu được VLM mô tả <i>trực tiếp</i>; các clip còn lại dùng caption có sẵn của LVBench 4.1 (GPT-4.1) để demo nhanh. Bên dưới có <b>thanh CSDL theo từng clip</b> — bấm số clip để xem mô tả và subject của clip đó.</p>
+      </div>
+
+      <div class="help-block">
+        <h3><span class="step-pill">2</span> Agent Realtime: THINK → ACT → OBSERVE</h3>
+        <p>Mỗi vòng Agent viết <b>THOUGHT</b> (suy luận), chọn một <b>ACTION</b> (gọi tool), rồi đọc <b>OBSERVATION</b> (kết quả tool). Khi đủ bằng chứng, Agent gọi <code>finish(answer)</code>. Các bước nằm trong panel <b>Tiến trình nghiên cứu</b> (bấm để thu gọn), kết quả tool được tóm tắt ở hàng <b>Nguồn &amp; bằng chứng</b>.</p>
+      </div>
+
+      <div class="help-grid">
+        <div class="help-tool tool-cyan">
+          <strong>clip_search_tool</strong>
+          <small>Nhúng mô tả sự kiện thành vector → tìm top-16 clip gần nhất theo cosine. Kết quả xếp hạng kèm điểm tương đồng, highlight <b>màu xanh</b> trên timeline.</small>
+        </div>
+        <div class="help-tool tool-violet">
+          <strong>global_browse_tool</strong>
+          <small>Trả <b>subject registry</b> có sẵn trong CSDL (subject-centric) + lấy mẫu <b>16 khung đều toàn video</b> (paper: tối đa 250 frame) để VLM mô tả sự kiện liên quan câu hỏi (event-centric). Highlight <b>màu tím</b>.</small>
+        </div>
+        <div class="help-tool tool-amber">
+          <strong>frame_inspect_tool</strong>
+          <small>Lấy mẫu tối đa 16 khung hình (bản gốc: 50) tại các mốc thời gian, gửi VLM xem trực tiếp để xác nhận chi tiết. Highlight <b>màu vàng</b>.</small>
+        </div>
+        <div class="help-tool tool-emerald">
+          <strong>finish</strong>
+          <small>Chốt câu trả lời. Nếu là câu hỏi LVBench trắc nghiệm, demo đối chiếu với đáp án chuẩn và mốc bằng chứng.</small>
+        </div>
+      </div>
+
+      <p class="help-foot">Mẹo: bấm vào bất kỳ <span class="ts-chip">00:00:30</span> nào trong lời suy luận / kết quả tool để tua video tới mốc đó. Bấm vào caption đang phát để mở rộng.</p>
+    </div>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
